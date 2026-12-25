@@ -1,4 +1,5 @@
 name: overgrowth
+workspace: 356659  # Bartek
 main: game
 scripting: wasm
 artboard:
@@ -14,3 +15,5 @@ realm:
   description: Grow a jungle, stop the bugs. Plant seeds on a paper page, water them with ink, and watch the beds close into a maze.
   cover: art/cover.png
   controls: [touch, keyboard]
+pages:
+  name: "overgrowth"
