@@ -1,0 +1,9 @@
+name: vine-coaster
+workspace: 356659  # Bartek
+main: Coaster
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+pages:
+  name: "vine-coaster"
