@@ -30,7 +30,9 @@ work, and be wrong just often enough to laugh?
 
 ## Status
 
-Three pages. Not yet played by a person, or timed on a phone. Rides are not
+Published at https://vine-coaster-xi2hmi.rive.to (Bartek workspace).
+
+Three pages. Played by simulated touch in Chromium. Not yet played by a person, or timed on a phone. Rides are not
 saved after the page is closed.
 
     rive . --verify
