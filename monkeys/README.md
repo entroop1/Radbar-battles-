@@ -4,6 +4,8 @@ A test of a reverse tower defence, on the same paper as [Overgrowth](../overgrow
 
 **The question for players:** does catching a running monkey with a vine just in time feel great? If not, the idea stops here.
 
+**Play it:** https://overgrowth-monkeys-3dnczg.rive.to (`rive . --publish=web` updates the same link)
+
 ```bash
 rive .          # play it in a window
 rive . --test   # the rules, and whole rounds played by a simple bot
@@ -29,8 +31,8 @@ rive . --test   # the rules, and whole rounds played by a simple bot
 
 ## Status
 
-**Checked:** 13 tests pass; all three pages captured under simulated touch at 390 x 844, and the start screen at 375 x 667, 820 x 1180, 844 x 390 and 1280 x 800.
+**Checked:** 13 tests pass; all three pages captured under simulated touch at 390 x 844, and the start screen at 375 x 667, 820 x 1180, 844 x 390 and 1280 x 800. The published build also plays by touch in Chromium with Rive's web runtime 2.61.0 (page 1).
 
 **Bot results:** with nobody playing, no monkey gets home. A slow bot brings home 10, 9 and 7 on the three pages, a quick one all ten.
 
-**Not checked:** any person playing it, a real phone, frame rate on a device, or a web browser (that needs a published build). It has no sound yet.
+**Not checked:** any person playing it, the hosted page itself, a real phone, or frame rate on a device. It has no sound yet.
