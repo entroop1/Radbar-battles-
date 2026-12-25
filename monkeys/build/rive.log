@@ -1,0 +1,189 @@
+[21:21:18.921] warning sim_test:2:1  [lint] W1012: unused import 'INK_MAX'
+[21:21:18.921] warning sim_test:2:1  [lint] W1012: unused import 'ROWS'
+[21:21:18.921] warning sim_test:2:1  [lint] W1012: unused import 'TREE_X'
+[21:21:18.921] warning sim_test:2:1  [lint] W1012: unused import 'TREE_Y'
+[21:21:18.921] error   sim:198:37  [as] E2001: union types are not supported; write T? for a nullable type
+[21:21:18.921] error   sim:198:69  [as] E2001: union types are not supported; write T? for a nullable type
+[21:21:18.922] rive  build failed (0 bytes, 252ms, 2 errors, 4 warnings)
+[21:21:18.922] rive  no Tests scripts found. A script qualifies by returning the Tests protocol, not by filename.
+[21:21:18.922] rive    scanned game (Layout)
+[21:21:23.738] rive  built (1238420 bytes, 798ms, 0 errors, 0 warnings)
+[21:21:24.953] rive  vines
+[21:21:24.953] rive    PASS carry a monkey over thorns
+[21:21:24.953] rive    PASS without one, thorns send it back to the start
+[21:21:24.953] rive    PASS can be ridden while still being drawn
+[21:21:24.953] rive    PASS cost ink, stop when it is gone, and wither
+[21:21:24.953] rive    PASS drawn up from the tree still lead down to it
+[21:21:24.953] rive  jungle
+[21:21:24.953] rive    FAIL a snapper holds a monkey, and a vine saves it
+[21:21:24.953] rive      1 is not equal to 3 (line 143)
+[21:21:24.953] rive    FAIL tickling frees a monkey too, and nobody saved is spat out
+[21:21:24.953] rive      0 is not equal to 1 (line 160)
+[21:21:24.953] rive    PASS a tapped snapper shuts and is safe to cross
+[21:21:24.953] rive    PASS a thicket stops them until it is parted
+[21:21:24.953] rive    PASS keeps growing
+[21:21:24.953] rive  rounds
+[21:21:24.953] rive    PASS page 1: idle players lose the troop, busy ones do not
+[21:21:24.953] rive    FAIL page 2: idle players lose the troop, busy ones do not
+[21:21:24.953] rive      7 is not less than 4 (line 204)
+[21:21:24.953] rive    PASS page 3: idle players lose the troop, busy ones do not
+[21:21:24.953] rive  10/13 passed
+[21:21:49.440] rive  built (1238457 bytes, 588ms, 0 errors, 0 warnings)
+[21:21:50.327] rive  vines
+[21:21:50.327] rive    PASS carry a monkey over thorns
+[21:21:50.327] rive    PASS without one, thorns send it back to the start
+[21:21:50.327] rive    PASS can be ridden while still being drawn
+[21:21:50.327] rive    PASS cost ink, stop when it is gone, and wither
+[21:21:50.327] rive    PASS drawn up from the tree still lead down to it
+[21:21:50.327] rive  jungle
+[21:21:50.327] rive    FAIL a snapper holds a monkey, and a vine saves it
+[21:21:50.327] rive      1 is not equal to 3 (line 143)
+[21:21:50.327] rive      1 is not equal to 2 (line 148)
+[21:21:50.327] rive    FAIL tickling frees a monkey too, and nobody saved is spat out
+[21:21:50.327] rive      0 is not equal to 1 (line 160)
+[21:21:50.327] rive    PASS a tapped snapper shuts and is safe to cross
+[21:21:50.327] rive    PASS a thicket stops them until it is parted
+[21:21:50.327] rive    PASS keeps growing
+[21:21:50.327] rive  rounds
+[21:21:50.327] rive    PASS page 1: idle players lose the troop, busy ones do not
+[21:21:50.327] rive    PASS page 2: idle players lose the troop, busy ones do not
+[21:21:50.327] rive    PASS page 3: idle players lose the troop, busy ones do not
+[21:21:50.327] rive  11/13 passed
+[21:23:45.410] warning game:14:1  [lint] W1012: unused import 'DAY'
+[21:23:45.410] warning game:655:18  [lint] W3022: this function uses the value of a '&&' or '||', which the typing rules do not compile, so the whole program compiles as it did before the typing rules; write it as a conditional, as 'a != 0 ? a : b'
+[21:23:45.497] rive  verified (0 bytes, 532ms, 0 errors, 2 warnings)
+[21:23:57.394] warning game:654:18  [lint] W3022: this function uses the value of a '&&' or '||', which the typing rules do not compile, so the whole program compiles as it did before the typing rules; write it as a conditional, as 'a != 0 ? a : b'
+[21:23:57.416] rive  built (1419282 bytes, 501ms, 0 errors, 1 warnings)
+[21:23:57.419] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:23:57.425] rive  showing Monkeys [1/1]
+[21:23:57.425] rive  viewport 390x844 @1x
+[21:23:57.426] rive  script frame gc: scavenging per frame
+[21:23:57.923] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/00.png
+[21:23:57.976] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/01.png
+[21:23:58.032] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/02.png
+[21:23:58.084] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/03.png
+[21:23:58.165] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/04.png
+[21:23:58.279] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/05.png
+[21:23:58.347] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/06.png
+[21:23:58.417] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/07.png
+[21:23:58.483] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/08.png
+[21:23:58.570] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/09.png
+[21:23:58.826] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/10.png
+[21:23:58.903] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/11.png
+[21:23:58.980] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/12.png
+[21:24:31.458] warning game:656:18  [lint] W3022: this function uses the value of a '&&' or '||', which the typing rules do not compile, so the whole program compiles as it did before the typing rules; write it as a conditional, as 'a != 0 ? a : b'
+[21:24:31.472] rive  built (1336735 bytes, 1383ms, 0 errors, 1 warnings)
+[21:24:32.400] rive  vines
+[21:24:32.400] rive    PASS carry a monkey over thorns
+[21:24:32.400] rive    PASS without one, thorns send it back to the start
+[21:24:32.400] rive    PASS can be ridden while still being drawn
+[21:24:32.400] rive    PASS cost ink, stop when it is gone, and wither
+[21:24:32.400] rive    PASS drawn up from the tree still lead down to it
+[21:24:32.400] rive  jungle
+[21:24:32.400] rive    FAIL a snapper holds a monkey, and a vine saves it
+[21:24:32.400] rive      1 is not equal to 3 (line 143)
+[21:24:32.400] rive      1 is not equal to 2 (line 148)
+[21:24:32.400] rive    FAIL tickling frees a monkey too, and nobody saved is spat out
+[21:24:32.400] rive      0 is not equal to 1 (line 160)
+[21:24:32.400] rive    PASS a tapped snapper shuts and is safe to cross
+[21:24:32.400] rive    PASS a thicket stops them until it is parted
+[21:24:32.400] rive    PASS keeps growing
+[21:24:32.400] rive  rounds
+[21:24:32.400] rive    PASS page 1: idle players lose the troop, busy ones do not
+[21:24:32.400] rive    PASS page 2: idle players lose the troop, busy ones do not
+[21:24:32.400] rive    PASS page 3: idle players lose the troop, busy ones do not
+[21:24:32.400] rive  11/13 passed
+[21:24:33.015] warning game:656:18  [lint] W3022: this function uses the value of a '&&' or '||', which the typing rules do not compile, so the whole program compiles as it did before the typing rules; write it as a conditional, as 'a != 0 ? a : b'
+[21:24:33.030] rive  built (1420403 bytes, 471ms, 0 errors, 1 warnings)
+[21:24:33.032] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:24:33.034] rive  showing Monkeys [1/1]
+[21:24:33.035] rive  viewport 390x844 @1x
+[21:24:33.035] rive  script frame gc: scavenging per frame
+[21:24:33.354] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/00.png
+[21:24:33.403] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/01.png
+[21:24:33.457] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/02.png
+[21:24:33.512] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/03.png
+[21:24:33.592] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/04.png
+[21:24:33.703] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/05.png
+[21:24:33.769] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/06.png
+[21:24:33.855] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/07.png
+[21:24:33.931] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/08.png
+[21:24:34.017] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/09.png
+[21:24:34.288] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/10.png
+[21:24:34.361] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/11.png
+[21:24:34.436] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk/12.png
+[21:24:41.677] warning game:656:18  [lint] W3022: this function uses the value of a '&&' or '||', which the typing rules do not compile, so the whole program compiles as it did before the typing rules; write it as a conditional, as 'a != 0 ? a : b'
+[21:24:41.692] rive  built (1420403 bytes, 394ms, 0 errors, 1 warnings)
+[21:24:41.694] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:24:41.699] rive  showing Monkeys [1/1]
+[21:24:41.700] rive  viewport 780x1688 @1x
+[21:24:41.701] rive  script frame gc: scavenging per frame
+[21:24:42.045] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/00.png
+[21:24:42.211] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/01.png
+[21:24:42.381] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/02.png
+[21:24:42.539] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/03.png
+[21:24:42.732] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/04.png
+[21:24:42.981] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/05.png
+[21:24:43.157] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/06.png
+[21:24:43.357] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/07.png
+[21:24:43.562] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/08.png
+[21:24:43.765] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/09.png
+[21:24:44.151] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/10.png
+[21:24:44.378] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/11.png
+[21:24:44.556] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mkb/12.png
+[21:25:10.988] rive  verified (0 bytes, 309ms, 0 errors, 0 warnings)
+[21:25:12.086] rive  built (1337077 bytes, 1038ms, 0 errors, 0 warnings)
+[21:25:13.164] rive  vines
+[21:25:13.164] rive    PASS carry a monkey over thorns
+[21:25:13.164] rive    PASS without one, thorns send it back to the start
+[21:25:13.164] rive    PASS can be ridden while still being drawn
+[21:25:13.164] rive    PASS cost ink, stop when it is gone, and wither
+[21:25:13.164] rive    PASS drawn up from the tree still lead down to it
+[21:25:13.164] rive  jungle
+[21:25:13.164] rive    PASS a snapper holds a monkey, and a vine saves it
+[21:25:13.164] rive    PASS tickling frees a monkey too, and nobody saved is spat out
+[21:25:13.164] rive    PASS a tapped snapper shuts and is safe to cross
+[21:25:13.164] rive    PASS a thicket stops them until it is parted
+[21:25:13.164] rive    PASS keeps growing
+[21:25:13.164] rive  rounds
+[21:25:13.164] rive    PASS page 1: idle players lose the troop, busy ones do not
+[21:25:13.164] rive    PASS page 2: idle players lose the troop, busy ones do not
+[21:25:13.164] rive    PASS page 3: idle players lose the troop, busy ones do not
+[21:25:13.164] rive  13/13 passed
+[21:25:28.094] rive  built (1419318 bytes, 249ms, 0 errors, 0 warnings)
+[21:25:28.096] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:25:28.099] rive  showing Monkeys [1/1]
+[21:25:28.100] rive  viewport 390x844 @1x
+[21:25:28.100] rive  script frame gc: scavenging per frame
+[21:25:28.461] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/00.png
+[21:25:28.544] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/01.png
+[21:25:28.853] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/02.png
+[21:25:28.952] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/03.png
+[21:25:29.033] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/04.png
+[21:25:29.118] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/05.png
+[21:25:29.438] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/06.png
+[21:25:29.509] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/07.png
+[21:25:29.877] rive  built (1419318 bytes, 256ms, 0 errors, 0 warnings)
+[21:25:29.879] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:25:29.881] rive  showing Monkeys [1/1]
+[21:25:29.882] rive  viewport 375x667 @1x
+[21:25:29.882] rive  script frame gc: scavenging per frame
+[21:25:30.038] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/z375x667.png
+[21:25:30.412] rive  built (1419318 bytes, 250ms, 0 errors, 0 warnings)
+[21:25:30.414] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:25:30.417] rive  showing Monkeys [1/1]
+[21:25:30.417] rive  viewport 820x1180 @1x
+[21:25:30.418] rive  script frame gc: scavenging per frame
+[21:25:30.661] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/z820x1180.png
+[21:25:31.033] rive  built (1419318 bytes, 256ms, 0 errors, 0 warnings)
+[21:25:31.035] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:25:31.038] rive  showing Monkeys [1/1]
+[21:25:31.038] rive  viewport 844x390 @1x
+[21:25:31.039] rive  script frame gc: scavenging per frame
+[21:25:31.184] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/z844x390.png
+[21:25:31.565] rive  built (1419318 bytes, 266ms, 0 errors, 0 warnings)
+[21:25:31.566] rive  script tier: interp, no wamrc, set RIVE_WAMRC or pass --aot with our wamrc on PATH
+[21:25:31.569] rive  showing Monkeys [1/1]
+[21:25:31.569] rive  viewport 1280x800 @1x
+[21:25:31.570] rive  script frame gc: scavenging per frame
+[21:25:31.805] rive  wrote /tmp/claude-0/s/676014247771/scratchpad/mk3/z1280x800.png

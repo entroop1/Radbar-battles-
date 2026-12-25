@@ -1,0 +1,22 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" width="390" height="844" styleId="0:5" name="Monkeys" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Desk" id="0:8">
+            <SolidColor colorValue="FFE6D6B4" name="Desk Color" id="0:9"/>
+        </Fill>
+        <LayoutComponent width="390" height="844" styleId="0:11" name="Root" id="0:10">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Root Style" id="0:11"/>
+            <ScriptedLayout scriptAssetId="0:80" name="Game" id="0:12"/>
+        </LayoutComponent>
+        <StateMachine name="Main" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:13">
+                <AnyState id="0:14"/>
+                <EntryState id="0:15"/>
+                <ExitState id="0:16"/>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+    <ScriptAsset file="game.as" name="game" id="0:80"/>
+    <ImageAsset file="art/leaves.png" exportFlags="1" name="Leaves" id="0:81"/>
+    <FontAsset file="fonts/Lora.ttf" exportFlags="1" name="Lora" id="0:82"/>
+</Rive>

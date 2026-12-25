@@ -1,0 +1,9 @@
+name: overgrowth-monkeys
+workspace: 356659  # Bartek
+main: Monkeys
+scripting: wasm
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+pages:
+  name: "overgrowth-monkeys"
