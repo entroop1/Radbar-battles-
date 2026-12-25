@@ -11,6 +11,10 @@ export const WAVES: i32 = 3;
 
 export const INK_MAX: f64 = 100;
 export const WATER_COST: f64 = 4;
+// Growing never takes the well below this, so only bugs can fade the page.
+export const INK_KEEP: f64 = 25;
+export const RUN_COST: f64 = 3;
+export const SURGE_COST: f64 = 5;
 export const INK_REFILL: f64 = 60;
 const DRINK_RATE: f64 = 4;
 const DRINK_TIME: f64 = 1.4;
@@ -20,6 +24,10 @@ const DRINK_TIME: f64 = 1.4;
 export const CALM_GROWTH: f64 = 20;
 
 const BUG_SPEED: f64 = 1.35;
+// The bookworm is slow and strong, and goes straight for the well.
+const WORM_SPEED: f64 = 0.62;
+const WORM_BITE: f64 = 2.5;
+const WORM_DRINK: f64 = 2.6;
 const STING_COOLDOWN: f64 = 2.4;
 const FAR: f64 = 1e9;
 
@@ -68,12 +76,14 @@ export class Plant {
     // Seconds since the last visible change and since the last hit, for drawing.
     changed: f64 = 0;
     hit: f64 = 9;
+    // The cell this one ran out from, or -1 for a planted seed.
+    from: i32 = -1;
+    // A thicket creeps once, and what crept never creeps again.
+    crept: bool = false;
 
-    // Kept here for the drawing side: the look shown, its age and its size.
-    lookKey: i32 = -1;
-    look: f64 = 9;
-    lookFrom: f64 = 0;
-    lookSize: f64 = 0;
+    // Kept here for the drawing side: the growth shown and last painted.
+    shown: f64 = 0;
+    painted: f64 = -1;
 
     constructor(public kind: Kind, public col: i32, public row: i32, public seed: u32) {}
 
@@ -95,6 +105,11 @@ export class Plant {
         return this.stage >= 2 && (this.kind == Kind.shrub || this.kind == Kind.bramble);
     }
 
+    // Growth as one number: 0 a sketch, 1 a sprout, 2 a bush, 3 a thicket.
+    get growth(): f64 {
+        return <f64>this.stage + (this.stage < 3 ? this.progress() : 0);
+    }
+
     // How far through the current stage, 0 to 1.
     progress(): f64 {
         if (this.stage >= 3) return 1;
@@ -109,6 +124,9 @@ export class Plant {
         p.hp = this.hp;
         p.watered = this.watered;
         p.changed = this.changed;
+        p.from = this.from;
+        p.crept = this.crept;
+        p.shown = this.shown;
         return p;
     }
 }
@@ -131,7 +149,7 @@ export class Bug {
     visited: Array<Plant> = [];
     maxEnergy: f64;
 
-    constructor(public x: f64, public y: f64, public energy: f64, public quirk: u32) {
+    constructor(public x: f64, public y: f64, public energy: f64, public quirk: u32, public worm: bool = false) {
         this.maxEnergy = energy;
         this.col = this.fromCol = this.toCol = <i32>Math.round(x);
         this.row = this.fromRow = this.toRow = <i32>Math.round(y);
@@ -145,7 +163,7 @@ export class Bug {
 // Something that just happened at a place, for the drawing side to show.
 export class Puff {
     age: f64 = 0;
-    // 0 sting, 1 bite, 2 tired, 3 water, 4 sip
+    // 0 sting, 1 bite, 2 tired, 3 water, 4 sip, 5 surge
     constructor(public type: i32, public x: f64, public y: f64) {}
 }
 
@@ -158,12 +176,18 @@ export class Sim {
     puffs: Array<Puff> = [];
     turnedBack: i32 = 0;
     drank: i32 = 0;
+    // Plants the jungle has put out by itself on this page.
+    spread: i32 = 0;
 
     // Goes up on every visible change to the plants.
     version: i32 = 0;
 
     // Resistance left between each cell and the well.
     dist: StaticArray<f64> = new StaticArray<f64>(CELLS);
+    // The same for a bookworm, which counts steps and not leaves.
+    private wormDist: StaticArray<f64> = new StaticArray<f64>(CELLS);
+    private flat: StaticArray<f64> = new StaticArray<f64>(CELLS).fill(1);
+    private edge: StaticArray<i32> = new StaticArray<i32>(CELLS);
     private grid: StaticArray<Plant?> = new StaticArray<Plant?>(CELLS);
     private cost: StaticArray<f64> = new StaticArray<f64>(CELLS);
     private done: StaticArray<bool> = new StaticArray<bool>(CELLS);
@@ -219,13 +243,70 @@ export class Sim {
     }
 
     water(p: Plant): bool {
-        if (this.phase > Phase.wave || p.watered || this.ink <= WATER_COST) return false;
+        if (this.phase > Phase.wave || p.watered || this.ink < INK_KEEP + WATER_COST) return false;
         this.ink -= WATER_COST;
         p.watered = true;
         p.changed = 0;
         this.puffs.push(new Puff(3, p.col, p.row));
         this.version++;
         return true;
+    }
+
+    // Grows a plant on into the open cell beside it. Flowers do not run.
+    run(from: Plant, col: i32, row: i32): Plant? {
+        if (this.phase > Phase.wave || from.kind == Kind.lure || !from.watered || this.ink < INK_KEEP + RUN_COST) return null;
+        if (max(abs(from.col - col), abs(from.row - row)) != 1) return null;
+        let p = this.plant(from.kind, col, row);
+        if (p == null) return null;
+        this.ink -= RUN_COST;
+        p.watered = true;
+        p.from = from.index;
+        return p;
+    }
+
+    // Ink poured on a growing plant while bugs are about: one stage at once.
+    surge(p: Plant): bool {
+        if (this.phase != Phase.wave || !p.watered || p.stage >= 3 || this.ink < INK_KEEP + SURGE_COST) return false;
+        this.ink -= SURGE_COST;
+        p.grown = STAGE_AT[p.stage + 1];
+        this.puffs.push(new Puff(5, p.col, p.row));
+        this.riseTo(p, p.stage + 1);
+        this.version++;
+        this.route();
+        return true;
+    }
+
+    private riseTo(p: Plant, stage: i32): void {
+        p.stage = stage;
+        p.hp = p.maxHp();
+        p.changed = 0;
+        if (stage == 3) this.creep(p);
+    }
+
+    // A new thicket reaches into the gap beside it with the most neighbours.
+    private creep(p: Plant): void {
+        if (p.crept || p.kind == Kind.lure) return;
+        p.crept = true;
+        let best = -1;
+        let most = -1.0;
+        for (let k = 0; k < 4; k++) {
+            let c = p.col + dirCol(k);
+            let r = p.row + dirRow(k);
+            if (!this.canPlant(c, r)) continue;
+            let near = this.rand();
+            for (let j = 0; j < 4; j++) if (this.plantAt(c + dirCol(j), r + dirRow(j)) != null) near += 1;
+            if (near > most) {
+                most = near;
+                best = k;
+            }
+        }
+        if (best < 0) return;
+        let q = this.plant(p.kind, p.col + dirCol(best), p.row + dirRow(best));
+        if (q == null) return;
+        q.watered = true;
+        q.crept = true;
+        q.from = p.index;
+        this.spread++;
     }
 
     prune(p: Plant): void {
@@ -258,8 +339,25 @@ export class Sim {
         return this.wave == 0 ? 8 : (this.wave == 1 ? 14 : 22);
     }
 
+    worms(): i32 {
+        return this.wave == 0 ? 0 : (this.wave == 1 ? 1 : 3);
+    }
+
+    private isWorm(i: i32): bool {
+        if (this.wave == 1) return i == 5;
+        return this.wave == 2 && (i == 4 || i == 11 || i == 17);
+    }
+
     // Seconds of wandering before a silverfish tires. A clear page takes about
     // eight to cross, so the maze has to add the rest.
+    // Whether the thinnest route is short enough to walk before tiring.
+    shortWalk(): bool {
+        for (let e = 0; e < this.entries(); e++) {
+            if (this.dist[this.entryRow(e) * COLS + this.entryCol(e)] / BUG_SPEED < this.stamina()) return true;
+        }
+        return false;
+    }
+
     private stamina(): f64 {
         return this.wave == 0 ? 10 : (this.wave == 1 ? 14 : 20);
     }
@@ -357,8 +455,6 @@ export class Sim {
         this.routeAge = 0;
         for (let i = 0; i < CELLS; i++) {
             this.cost[i] = this.enterCost(this.grid[i]);
-            this.dist[i] = FAR;
-            this.done[i] = false;
         }
         for (let i = 0; i < this.plants.length; i++) {
             let p = this.plants[i];
@@ -369,17 +465,24 @@ export class Sim {
                 }
             }
         }
-        this.dist[WELL_ROW * COLS + WELL_COL] = 0;
-        while (true) {
-            let best = -1;
-            let d = FAR;
-            for (let i = 0; i < CELLS; i++) {
-                if (!this.done[i] && this.dist[i] < d) {
-                    d = this.dist[i];
-                    best = i;
-                }
-            }
-            if (best < 0) break;
+        this.flow(this.cost, this.dist);
+        this.flow(this.flat, this.wormDist);
+    }
+
+    private flow(cost: StaticArray<f64>, dist: StaticArray<f64>): void {
+        dist.fill(FAR);
+        this.done.fill(false);
+        dist[WELL_ROW * COLS + WELL_COL] = 0;
+        // Only the open edge is searched, not the whole page.
+        let edge = this.edge;
+        edge[0] = WELL_ROW * COLS + WELL_COL;
+        let open = 1;
+        while (open > 0) {
+            let at = 0;
+            for (let i = 1; i < open; i++) if (dist[edge[i]] < dist[edge[at]]) at = i;
+            let best = edge[at];
+            let d = dist[best];
+            edge[at] = edge[--open];
             this.done[best] = true;
             let col = best % COLS;
             let row = best / COLS;
@@ -387,9 +490,12 @@ export class Sim {
                 let c = col + dirCol(k);
                 let r = row + dirRow(k);
                 if (!this.canStep(c, r, col, row)) continue;
-                let at = r * COLS + c;
-                let through = d + this.cost[best] * (k < 4 ? 1 : Math.SQRT2);
-                if (through < this.dist[at]) this.dist[at] = through;
+                let next = r * COLS + c;
+                if (this.done[next]) continue;
+                let through = d + cost[best] * (k < 4 ? 1 : Math.SQRT2);
+                if (through >= dist[next]) continue;
+                if (dist[next] == FAR) edge[open++] = next;
+                dist[next] = through;
             }
         }
     }
@@ -409,8 +515,10 @@ export class Sim {
 
     // The cell the thinnest route enters next. `quirk` gives each bug its own
     // small taste, so a crowd wanders instead of marching in line.
-    nextCell(col: i32, row: i32, quirk: u32): i32 {
-        let here = this.dist[row * COLS + col];
+    nextCell(col: i32, row: i32, quirk: u32, worm: bool = false): i32 {
+        let dist = worm ? this.wormDist : this.dist;
+        let cost = worm ? this.flat : this.cost;
+        let here = dist[row * COLS + col];
         let best = -1;
         let score = FAR;
         for (let k = 0; k < 8; k++) {
@@ -419,9 +527,9 @@ export class Sim {
             if (!this.canStep(col, row, c, r)) continue;
             let at = r * COLS + c;
             // Only ever downhill, so no taste can send a bug in circles.
-            if (this.dist[at] >= here) continue;
+            if (dist[at] >= here) continue;
             let taste: f64 = quirk == 0 ? 0 : <f64>((quirk * 31 + <u32>at * 2654435761) >>> 24) / 255 * 0.9;
-            let s = this.dist[at] + this.cost[at] * (k < 4 ? 1 : Math.SQRT2) + taste;
+            let s = dist[at] + cost[at] * (k < 4 ? 1 : Math.SQRT2) + taste;
             if (s < score) {
                 score = s;
                 best = at;
@@ -462,9 +570,7 @@ export class Sim {
             if (p.stage < 3) {
                 p.grown += dt;
                 if (p.grown >= STAGE_AT[p.stage + 1]) {
-                    p.stage++;
-                    p.hp = p.maxHp();
-                    p.changed = 0;
+                    this.riseTo(p, p.stage + 1);
                     stepped = true;
                 }
             }
@@ -505,8 +611,9 @@ export class Sim {
 
     private spawn(): void {
         let e = this.spawned % this.entries();
-        let energy = this.stamina() * (0.88 + this.rand() * 0.24);
-        let b = new Bug(this.entryCol(e), this.entryRow(e), energy, 1 + <u32>(this.rand() * 1000000));
+        let worm = this.isWorm(this.spawned);
+        let energy = (worm ? 23 + <f64>this.wave * 3 : this.stamina()) * (0.88 + this.rand() * 0.24);
+        let b = new Bug(this.entryCol(e), this.entryRow(e), energy, 1 + <u32>(this.rand() * 1000000), worm);
         this.bugs.push(b);
         this.spawned++;
         this.spawnIn = 0.9 + this.rand() * 0.7;
@@ -557,7 +664,7 @@ export class Sim {
         let arrived = b.col == b.toCol && b.row == b.toRow;
         if (!arrived && to != null && to.blocks()) {
             // In front of a closed bed. Another way may have opened meanwhile.
-            let next = this.nextCell(b.col, b.row, b.quirk);
+            let next = this.nextCell(b.col, b.row, b.quirk, b.worm);
             if (next >= 0 && next != b.toRow * COLS + b.toCol) {
                 b.toCol = next % COLS;
                 b.toRow = next / COLS;
@@ -565,7 +672,7 @@ export class Sim {
                 b.state = BugState.chew;
                 b.moving = false;
                 b.heading = Math.atan2(<f64>(b.toRow - b.row), <f64>(b.toCol - b.col));
-                this.bite(to, dt);
+                this.bite(to, b.worm ? dt * WORM_BITE : dt);
                 return;
             }
         }
@@ -575,7 +682,7 @@ export class Sim {
 
     private walk(b: Bug, dt: f64): void {
         b.moving = true;
-        let speed = BUG_SPEED;
+        let speed = b.worm ? WORM_SPEED : BUG_SPEED;
         let under = this.plantAt(<i32>Math.round(b.x), <i32>Math.round(b.y));
         if (under != null) {
             if (under.kind == Kind.fern) speed *= FERN_SPEED[under.stage];
@@ -607,14 +714,14 @@ export class Sim {
     private choose(b: Bug): void {
         if (abs(b.col - WELL_COL) <= 1 && abs(b.row - WELL_ROW) <= 1) {
             b.state = BugState.drink;
-            b.timer = DRINK_TIME;
+            b.timer = b.worm ? WORM_DRINK : DRINK_TIME;
             b.moving = false;
             b.heading = Math.atan2(<f64>(WELL_ROW - b.row), <f64>(WELL_COL - b.col));
             this.drank++;
             this.puffs.push(new Puff(4, b.x, b.y));
             return;
         }
-        if (b.state == BugState.walk) this.smell(b);
+        if (b.state == BugState.walk && !b.worm) this.smell(b);
         let flower = b.target;
         if (b.state == BugState.lured && flower != null) {
             if (b.col == flower.col && b.row == flower.row) {
@@ -632,8 +739,8 @@ export class Sim {
             b.target = null;
             b.state = BugState.walk;
         }
-        let next = this.nextCell(b.col, b.row, b.quirk);
-        if (next < 0) next = this.nextCell(b.col, b.row, 0);
+        let next = this.nextCell(b.col, b.row, b.quirk, b.worm);
+        if (next < 0) next = this.nextCell(b.col, b.row, 0, b.worm);
         if (next >= 0) {
             b.toCol = next % COLS;
             b.toRow = next / COLS;
@@ -714,7 +821,8 @@ export class Sim {
                 b.energy -= 1 + <f64>p.stage;
                 p.hit = 0;
                 this.puffs.push(new Puff(0, b.x, b.y));
-                if (b.state == BugState.nibble) continue;
+                // A bookworm feels it and carries on.
+                if (b.worm || b.state == BugState.nibble) continue;
                 b.state = BugState.walk;
                 b.target = null;
                 if (b.col != b.toCol || b.row != b.toRow) {

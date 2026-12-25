@@ -1,11 +1,9 @@
 name: overgrowth
 workspace: 356659  # Bartek
-main: game
+main: Overgrowth
 scripting: wasm
-artboard:
-  width: 390
-  height: 844
-  background: "#F4EAD2"
+exclude:
+  - tools
 logs:
   file: build/rive.log
   problems: build/problems.log

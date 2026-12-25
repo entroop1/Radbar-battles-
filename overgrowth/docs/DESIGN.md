@@ -20,9 +20,13 @@
 
 - **Bugs tire.** Every silverfish has one store of energy. Wandering spends it and stings spend more; an empty bug curls up and is gone. This is why a longer walk is worth growing. It shows as the bug paling from violet to white.
 - **The calm has no clock.** Each plant grows for at most 20 seconds in a calm stretch, then rests until the wave. Taking your time costs nothing and waiting longer gains nothing.
-- **Watering spends the same ink the bugs drink**, so a big jungle leaves a shallower well.
+- **Watering spends the same ink the bugs drink**, so a big jungle leaves a shallower well. Growing never takes the last 25, so only bugs can fade the page.
 - **Grown shrubs and brambles close their cell.** Bugs cannot squeeze diagonally past them. An eaten plant drops one stage at a time.
-- **A dotted line shows the thinnest route** during the calm only.
+- **Drag from a living plant to grow it onward**, cell by cell, for less ink than a new seed. Lure flowers do not run.
+- **A plant that becomes a thicket creeps once** into the gap beside it with the most neighbours. What crept never creeps again.
+- **During a wave, ink dragged over a growing plant makes it surge** one stage at once. This is the player's part in a wave.
+- **The bookworm** comes from wave 2. It ignores the maze, chews straight for the well and tires in thick growth. Silverfish then use the hole.
+- **A dotted line shows the thinnest route** during the calm only. The hint says when that walk is too short to tire a bug.
 - **Tap a grown plant, then Snip, to prune**, so a stray tap never removes anything.
 
 ## Plants (first set)
@@ -52,4 +56,4 @@ Ink-lined plants with gouache colour on cream paper. Warm light, violet halftone
 
 ## First test
 
-One page (one portrait screen), four plants (shrub, fern, bramble, lure flower), silverfish only, three waves. Question to answer with real players: is watching the jungle close up and the bugs wander the maze you grew fun on its own?
+One page (one portrait screen), four plants (shrub, fern, bramble, lure flower), silverfish and the bookworm, three waves. Question to answer with real players: is watching the jungle close up and the bugs wander the maze you grew fun on its own?

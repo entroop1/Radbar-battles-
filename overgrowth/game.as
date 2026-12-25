@@ -3,7 +3,7 @@ import { Canvas } from "rive/canvas";
 import { Color } from "rive/color";
 import { PointerEvent } from "rive/events";
 import { Context, Layout } from "rive/host";
-import { ImageFilter, ImageSampler, ImageWrap } from "rive/image";
+import { Image, ImageFilter, ImageSampler, ImageWrap } from "rive/image";
 import { Mat2D } from "rive/mat2d";
 import { BlendMode, Gradient, GradientStop, Paint, PaintStyle, StrokeCap, StrokeJoin } from "rive/paint";
 import { Path } from "rive/path";
@@ -12,7 +12,7 @@ import { Font, Text, TextRunStyle } from "rive/text";
 import { Flora, INK, VIOLET } from "./flora";
 import { box, circle, ellipse, leaf, line, Rand, Rect, v } from "./shapes";
 import {
-    Bug, BugState, COLS, INK_MAX, Kind, Phase, Plant, ROWS, Sim, WATER_COST, WAVES, WELL_COL, WELL_ROW
+    Bug, BugState, CELLS, COLS, INK_KEEP, INK_MAX, Kind, Phase, Plant, ROWS, RUN_COST, Sim, SURGE_COST, WATER_COST, WAVES, WELL_COL, WELL_ROW
 } from "./sim";
 
 const CELL: f64 = 40;
@@ -70,7 +70,12 @@ class Label {
 export class Game extends Layout {
     context: Context? = null;
     sim: Sim = new Sim(<u32>(Math.random() * 100000));
+    // One for the painted page, one for what moves and one for the tray, as a
+    // batch of leaves must not change once it is drawn in a frame.
     flora: Flora = new Flora();
+    moving: Flora = new Flora();
+    potted: Flora = new Flora();
+    leaves: Image? = null;
     clock: f64 = 0;
     owed: f64 = 0;
     calmMotion: bool = false;
@@ -103,6 +108,9 @@ export class Game extends Layout {
     lastY: f64 = 0;
     dragging: bool = false;
     onPage: bool = false;
+    // A drag that starts on a living plant grows it onward, from here.
+    tip: Plant? = null;
+    surged: Array<i32> = [];
 
     picked: i32 = 0;
     selected: Plant? = null;
@@ -166,6 +174,7 @@ export class Game extends Layout {
 
     override init(context: Context): bool {
         this.context = context;
+        this.leaves = context.image("Leaves");
         let font = context.font("Lora");
         if (font == null) {
             context.log("Overgrowth needs fonts/Lora.ttf");
@@ -383,6 +392,9 @@ export class Game extends Layout {
         let c = this.colAt(this.downX);
         let r = this.rowAt(this.downY);
         this.onPage = c >= 0 && r >= 0 && c < COLS && r < ROWS;
+        let under = this.onPage ? this.sim.plantAt(c, r) : null;
+        this.tip = under != null && under.watered ? under : null;
+        this.surged = [];
     }
 
     override pointerMove(event: PointerEvent): void {
@@ -413,7 +425,8 @@ export class Game extends Layout {
         this.dragging = false;
     }
 
-    // Waters every sketch along the finger's path, however fast it moved.
+    // Ink follows the finger, however fast it moved. It waters sketches, makes
+    // growing plants surge during a wave, and draws a living plant onward.
     private pour(x0: f64, y0: f64, x1: f64, y1: f64): void {
         let reach = CELL * this.zoom * 0.62;
         let n = <i32>Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (reach * 0.5)) + 1;
@@ -422,14 +435,37 @@ export class Game extends Layout {
             let y = y0 + (y1 - y0) * <f64>k / n;
             for (let i = 0; i < this.sim.plants.length; i++) {
                 let p = this.sim.plants[i];
-                if (p.watered || Math.hypot(this.sx(p.col) - x, this.sy(p.row) - y) > reach) continue;
-                this.wet(p);
+                if (Math.hypot(this.sx(p.col) - x, this.sy(p.row) - y) > reach) continue;
+                if (!p.watered) this.wet(p);
+                else if (this.sim.phase == Phase.wave && p.stage < 3 && !this.surged.includes(p.index)) {
+                    this.surged.push(p.index);
+                    if (!this.sim.surge(p)) this.say("The well keeps its last ink for the page");
+                }
             }
+            this.lead(this.colAt(x), this.rowAt(y));
         }
     }
 
+    private lead(c: i32, r: i32): void {
+        let tip = this.tip;
+        if (tip == null || (tip.col == c && tip.row == r) || c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
+        let p = this.sim.plantAt(c, r);
+        if (p != null) {
+            if (p.watered) this.tip = p;
+            return;
+        }
+        let q = this.sim.run(tip, c, r);
+        if (q == null) {
+            if (this.sim.ink < INK_KEEP + RUN_COST && this.sim.canPlant(c, r)) this.say("The well keeps its last ink for the page");
+            return;
+        }
+        // It has only just been drawn, so this stroke does not surge it too.
+        this.surged.push(q.index);
+        this.tip = q;
+    }
+
     private wet(p: Plant): void {
-        if (!this.sim.water(p)) this.say("Not enough ink to water more");
+        if (!this.sim.water(p)) this.say("The well keeps its last ink for the page");
     }
 
     private say(words: string): void {
@@ -511,30 +547,18 @@ export class Game extends Layout {
 
         for (let i = 0; i < this.sim.plants.length; i++) {
             let p = this.sim.plants[i];
-            p.look += dt;
-            let key = lookKey(p);
-            if (key != p.lookKey) {
-                p.lookKey = key;
-                p.lookFrom = p.lookSize > 0 ? p.lookSize : 0.3;
-                p.look = 0;
-            }
-            p.lookSize = this.sizeOf(p);
+            let to = lookOf(p);
+            if (this.calmMotion) p.shown = to;
+            else if (p.shown < to) p.shown = Math.min(to, p.shown + dt * Math.max(0.7, (to - p.shown) * 3));
+            else p.shown = to;
         }
         return true;
     }
 
     // Plants grow in small visible jumps, so between jumps they stand still
     // and can stay in the painted page.
-    private sizeOf(p: Plant): f64 {
-        let full = p.stage == 0 ? (p.watered ? 0.8 : 0.72) : 0.84 + 0.16 * <f64>(p.lookKey % 4) / 3;
-        if (this.calmMotion || p.look >= 0.55) return full;
-        let t = p.look / 0.55 - 1;
-        let back = t * t * (2.6 * t + 1.6) + 1;
-        return p.lookFrom + (full - p.lookFrom) * back;
-    }
-
     private lively(p: Plant): bool {
-        return !this.calmMotion && (p.look < 0.6 || p.hit < 0.6);
+        return !this.calmMotion && (p.shown < lookOf(p) || p.hit < 0.6);
     }
 
     // Drawing
@@ -553,10 +577,7 @@ export class Game extends Layout {
 
         r.save();
         r.transform(Mat2D.withScaleAndTranslation(<f32>this.zoom, <f32>this.zoom, <f32>this.px, <f32>this.py));
-        for (let i = 0; i < this.sim.plants.length; i++) {
-            let p = this.sim.plants[i];
-            if (this.lively(p)) this.drawPlant(r, p);
-        }
+        this.drawPlants(r, this.moving, true);
         this.drawFade(r);
         this.drawWell(r);
         if (this.sim.phase == Phase.calm) this.drawRoute(r);
@@ -584,11 +605,12 @@ export class Game extends Layout {
 
     // Repaints the settled page only when something on it has changed.
     private keepPage(): void {
-        let mark: u32 = 17 + <u32>this.sim.wave * 7919;
+        let leaves = this.leaves;
+        let mark: u32 = (leaves != null && leaves.width > 0 ? 17 : 23) + <u32>this.sim.wave * 7919;
         let plants = this.sim.plants;
         for (let i = 0; i < plants.length; i++) {
             let p = plants[i];
-            if (!this.lively(p)) mark = mark * 31 + <u32>(p.index * 64 + p.lookKey) * 2654435761 + p.seed;
+            if (!this.lively(p)) mark = mark * 31 + <u32>(p.index * 64 + <i32>Math.round(lookOf(p) * 4) + (p.watered ? 32 : 0)) * 2654435761 + p.seed;
         }
         if (mark == 0) mark = 1;
         if (mark == this.painted) return;
@@ -645,21 +667,31 @@ export class Game extends Layout {
         this.paint(r, this.marks, 0x4A8A8478);
         for (let i = 0; i < this.sim.entries(); i++) this.drawGap(r, this.sim.entryCol(i), this.sim.entryRow(i));
 
+        this.drawPlants(r, this.flora, false);
+        r.restore();
+    }
+
+    // Shadows, then runners, then leaves, back to front, in as few draws as it takes.
+    private drawPlants(r: Renderer, flora: Flora, moving: bool): void {
+        let sheet = this.leaves;
+        if (sheet == null || sheet.width == 0) return;
         let plants = this.sim.plants;
         for (let i = 0; i < plants.length; i++) {
             let p = plants[i];
-            if (!this.lively(p)) this.flora.shade(r, p.stage, plantX(p), plantY(p), p.lookSize);
+            if (this.lively(p) != moving || p.from < 0) continue;
+            let from = this.sim.plantAt(p.from % COLS, p.from / COLS);
+            if (from != null) flora.runner(r, p.kind, plantX(from), plantY(from), plantX(p), plantY(p), p.seed, p.shown);
         }
-        // Back to front, so nearer plants overlap the ones behind.
-        for (let row = 0; row < ROWS; row++) {
-            for (let col = 0; col < COLS; col++) {
-                let p = this.sim.plantAt(col, row);
-                if (p != null && !this.lively(p)) {
-                    this.flora.draw(r, p.kind, p.stage, p.seed, p.watered, plantX(p), plantY(p), p.lookSize, 0);
-                }
+        flora.begin();
+        for (let pass = 0; pass < 2; pass++) {
+            for (let i = 0; i < CELLS; i++) {
+                let p = this.sim.plantAt(i % COLS, i / COLS);
+                if (p == null || this.lively(p) != moving) continue;
+                let lean = moving && p.hit < 0.6 ? Math.sin(p.hit * 32) * 0.12 * (1 - p.hit / 0.6) : 0;
+                flora.add(p.kind, p.seed, p.shown, p.watered, plantX(p), plantY(p), 1, lean, pass == 0);
             }
         }
-        r.restore();
+        flora.flush(r, sheet);
     }
 
     // A bite out of the page's edge.
@@ -692,15 +724,9 @@ export class Game extends Layout {
         this.stroke(r, p, INK, 1.2);
     }
 
-    private drawPlant(r: Renderer, p: Plant): void {
-        let lean = p.hit < 0.6 ? Math.sin(p.hit * 32) * 0.12 * (1 - p.hit / 0.6) : 0;
-        this.flora.shade(r, p.stage, plantX(p), plantY(p), p.lookSize);
-        this.flora.draw(r, p.kind, p.stage, p.seed, p.watered, plantX(p), plantY(p), p.lookSize, lean);
-    }
-
     // The page pales as the well empties.
     private drawFade(r: Renderer): void {
-        let low = Math.max(0, 1 - this.shownInk / 25);
+        let low = Math.max(0, 1 - this.shownInk / INK_KEEP);
         if (low > 0.01) this.paint(r, this.sheet, Color.withAlpha(PAPER, <i32>(low * 165)));
     }
 
@@ -770,6 +796,10 @@ export class Game extends Layout {
 
     private drawBug(r: Renderer, b: Bug): void {
         // Neighbours keep a little apart, so a crowd reads as many bugs.
+        if (b.worm) {
+            this.drawWorm(r, b);
+            return;
+        }
         let ox = <f64>(b.quirk % 7) - 3;
         let oy = <f64>(<u32>(b.quirk / 7) % 7) - 3;
         let x = (b.x + 0.5) * CELL + ox * 1.6;
@@ -799,6 +829,34 @@ export class Game extends Layout {
         r.restore();
     }
 
+    // Fat, ringed and slow: nothing like a silverfish, even in grey.
+    private drawWorm(r: Renderer, b: Bug): void {
+        let alpha = b.state >= BugState.tired ? Math.max(0, Math.min(1, b.timer / 0.8)) : 1;
+        let tired = 1 - Math.max(0, b.energy) / b.maxEnergy;
+        let beat = this.calmMotion ? 0 : b.age * 7;
+        r.save();
+        if (alpha < 1) r.modulateOpacity(alpha);
+        r.transform(Mat2D.withTranslation(<f32>((b.x + 0.5) * CELL), <f32>((b.y + 0.5) * CELL)));
+        r.transform(Mat2D.withRotation(<f32>b.heading));
+        let body = Color.lerp(0xFFF6C443, 0xFFF3EAD6, <f32>tired);
+        for (let pass = 0; pass < 3; pass++) {
+            for (let i = 5; i >= 0; i--) {
+                let size = i == 0 ? 7.6 : 9.4 - <f64>i * 0.75;
+                r.save();
+                r.transform(Mat2D.withScaleAndTranslation(<f32>size, <f32>size,
+                    <f32>(13 - <f64>i * 6.6 + Math.sin(beat + <f64>i) * 0.9), <f32>(Math.sin(beat * 0.6 + <f64>i * 0.9) * 1.8)));
+                if (pass == 0) this.stroke(r, this.dot, 0xFFFFFBEF, 6.5 / size);
+                else if (pass == 1) this.stroke(r, this.dot, INK, 3.4 / size);
+                else {
+                    this.paint(r, this.dot, i == 0 ? 0xFF7A2E22 : body);
+                    this.stroke(r, this.dot, INK, 1.1 / size);
+                }
+                r.restore();
+            }
+        }
+        r.restore();
+    }
+
     private drawPuffs(r: Renderer): void {
         for (let i = 0; i < this.sim.puffs.length; i++) {
             let f = this.sim.puffs[i];
@@ -814,6 +872,11 @@ export class Game extends Layout {
                 case 0: this.stroke(r, this.spark, Color.withAlpha(0xFFC93A5B, a), 2.6 / size); break;
                 case 1: this.stroke(r, this.spark, Color.withAlpha(0xFF3F7D4E, a), 1.8 / size); break;
                 case 2: this.stroke(r, this.dot, Color.withAlpha(VIOLET, a), 2 / size); break;
+                case 5:
+                    r.transform(Mat2D.withUniformScale(1.5));
+                    this.stroke(r, this.dot, Color.withAlpha(0xFFFFFFFF, a), 4 / size);
+                    this.stroke(r, this.spark, Color.withAlpha(TEAL, a), 3 / size);
+                    break;
                 default: this.stroke(r, this.dot, Color.withAlpha(TEAL, a), 2.4 / size);
             }
             r.restore();
@@ -830,19 +893,22 @@ export class Game extends Layout {
 
     private drawTray(r: Renderer): void {
         let sim = this.sim;
+        this.potted.begin();
         for (let i = 0; i < 4; i++) {
             let b = this.cards[i];
             let on = i == this.picked;
             this.paint(r, this.cardPaths[i], on ? 0xFFFFFAEB : 0x99F8F0DB);
             this.stroke(r, this.cardPaths[i], on ? INK : 0x885B5568, on ? 2.6 : 1.1);
             let small = b.h < 70;
-            let k = small ? 0.72 : 0.95;
+            let k = small ? 0.62 : 0.76;
             let side = this.wide && small;
-            this.flora.draw(r, <Kind>i, 2, 4, true, side ? b.x + 24 : b.cx, side ? b.cy : b.y + 24, k, 0);
+            this.potted.add(<Kind>i, 4, 2.6, true, side ? b.x + 24 : b.cx, side ? b.cy : b.y + 26, k, 0, false);
             let tx = side ? b.x + b.w - 32 : b.cx;
             this.names[i].draw(r, NAMES[i], tx, b.y + b.h - (side ? b.h / 2 + 8 : 28), 0.5, side ? 58 : b.w - 8);
             this.jobs[i].draw(r, JOBS[i], tx, b.y + b.h - (side ? b.h / 2 - 9 : 12), 0.5, side ? 58 : b.w - 8);
         }
+        let sheet = this.leaves;
+        if (sheet != null && sheet.width > 0) this.potted.flush(r, sheet);
 
         let bar = this.inkBar;
         this.paint(r, this.barPath, 0xFFFFFAEB);
@@ -894,15 +960,28 @@ export class Game extends Layout {
     private advice(): string {
         let sim = this.sim;
         if (sim.phase >= Phase.faded) return "";
-        if (sim.phase == Phase.wave) return "Bugs tire as they wander. Pale ones are nearly done.";
+        if (sim.phase == Phase.wave) {
+            for (let i = 0; i < sim.plants.length; i++) {
+                if (sim.plants[i].watered && sim.plants[i].stage < 3 && sim.ink >= INK_KEEP + SURGE_COST) return "Drag ink over young plants to make them surge";
+            }
+            return "Bugs tire as they wander. Pale ones are nearly done.";
+        }
         if (this.selected != null) return "Snip to open a gap";
         if (sim.plants.length == 0) return "Pick a seed, then tap the paper";
         let dry = 0;
         for (let i = 0; i < sim.plants.length; i++) if (!sim.plants[i].watered) dry++;
-        if (dry > 0 && sim.ink > WATER_COST) return "Drag over the sketches to water them";
+        if (dry > 0 && sim.ink >= INK_KEEP + WATER_COST) return "Drag over the sketches to water them";
         if (dry > 0) return "The well refills after each wave";
+        if (sim.spread == 0 && !this.hasRunner() && sim.ink > 40) return "Drag from a plant to grow it onward";
+        if (sim.worms() > 0 && sim.settled() < 1) return "A bookworm is coming. It chews through young beds";
         if (sim.settled() < 1) return "Growing. The dots show where bugs will walk";
-        return "The jungle has settled. Ready when you are";
+        if (sim.shortWalk()) return "The dots are short. Bend them with another bed";
+        return "A long walk for a bug. Ready when you are";
+    }
+
+    private hasRunner(): bool {
+        for (let i = 0; i < this.sim.plants.length; i++) if (this.sim.plants[i].from >= 0) return true;
+        return false;
     }
 
     private drawPanel(r: Renderer): void {
@@ -927,9 +1006,9 @@ export class Game extends Layout {
     }
 }
 
-function lookKey(p: Plant): i32 {
-    if (p.stage == 0) return p.watered ? 1 : 0;
-    return p.stage * 4 + <i32>Math.min(3, Math.floor(p.progress() * 3.999));
+// Growth in quarter steps.
+function lookOf(p: Plant): f64 {
+    return Math.floor(p.growth * 4 + 0.001) / 4;
 }
 
 // Plants stand a little off the middle of their cell, so beds look grown.

@@ -1,5 +1,5 @@
 import { Tests } from "rive/test";
-import { Bug, BugState, CALM_GROWTH, COLS, INK_MAX, Kind, Phase, Plant, ROWS, Sim, WATER_COST, WELL_COL, WELL_ROW } from "./sim";
+import { Bug, BugState, CALM_GROWTH, COLS, INK_KEEP, INK_MAX, Kind, Phase, Plant, ROWS, RUN_COST, Sim, SURGE_COST, WATER_COST, WELL_COL, WELL_ROW } from "./sim";
 
 const DT: f64 = 1.0 / 30.0;
 
@@ -52,13 +52,13 @@ export class SimTests extends Tests {
                 sim.plant(Kind.fern, 2, 5);
                 expect.that(sim.canPlant(2, 5)).is(false);
             });
-            test("water costs ink and never takes the last of it", (expect) => {
+            test("water costs ink and leaves the well its reserve", (expect) => {
                 let sim = new Sim();
                 let p = sim.plant(Kind.fern, 2, 5)!;
                 expect.that(sim.water(p)).is(true);
                 expect.that(sim.water(p)).is(false);
                 expect.that(sim.ink).is(INK_MAX - WATER_COST);
-                sim.ink = WATER_COST;
+                sim.ink = INK_KEEP + WATER_COST - 1;
                 expect.that(sim.water(sim.plant(Kind.fern, 3, 5)!)).is(false);
             });
             test("dry seeds do not grow, watered ones sprout", (expect) => {
@@ -91,6 +91,66 @@ export class SimTests extends Tests {
                 pass(sim, 60);
                 expect.that(late.stage).is(2);
                 expect.that(sim.settled()).is(1);
+            });
+        });
+
+        group("spreading", () => {
+            test("a plant runs into the open cell beside it, for ink", (expect) => {
+                let sim = new Sim();
+                let p = grown(sim, Kind.shrub, 2, 5, 1);
+                let q = sim.run(p, 3, 5)!;
+                expect.that(q.watered).is(true);
+                expect.that(<i32>q.kind).is(<i32>Kind.shrub);
+                expect.that(q.from).is(p.index);
+                expect.that(sim.ink).is(INK_MAX - RUN_COST);
+                expect.that(sim.run(p, 3, 5) == null).is(true);
+                expect.that(sim.run(p, 5, 5) == null).is(true);
+                expect.that(sim.run(grown(sim, Kind.lure, 6, 5, 2), 7, 5) == null).is(true);
+            });
+            test("a surge lifts one stage, only while bugs are about", (expect) => {
+                let sim = new Sim();
+                let p = grown(sim, Kind.shrub, 2, 5, 1);
+                expect.that(sim.surge(p)).is(false);
+                sim.startWave();
+                expect.that(sim.surge(p)).is(true);
+                expect.that(p.stage).is(2);
+                expect.that(p.blocks()).is(true);
+                expect.that(sim.ink).is(INK_MAX - SURGE_COST);
+            });
+            test("a thicket creeps once, into the gap in its bed", (expect) => {
+                let sim = new Sim();
+                grown(sim, Kind.shrub, 2, 5, 2);
+                let p = grown(sim, Kind.shrub, 4, 5, 2);
+                sim.startWave();
+                sim.surge(p);
+                let q = sim.plantAt(3, 5);
+                expect.that(q != null).is(true);
+                expect.that(sim.spread).is(1);
+                expect.that(q!.crept).is(true);
+            });
+        });
+
+        group("bookworm", () => {
+            test("goes straight through a young bed and leaves a hole", (expect) => {
+                let sim = new Sim();
+                for (let c = 0; c < COLS; c++) if (c != 8) grown(sim, Kind.shrub, c, 5, 2);
+                let b = new Bug(4, 2, 500, 9, true);
+                sim.startWave();
+                sim.bugs.push(b);
+                pass(sim, 14);
+                expect.that(b.y).greaterThan(5);
+                expect.that(Math.abs(b.x - 4)).lessThan(2.5);
+            });
+            test("is worn out by two rows of thicket", (expect) => {
+                let sim = new Sim();
+                for (let r = 4; r <= 6; r += 2) for (let c = 0; c < COLS; c++) grown(sim, Kind.shrub, c, r, 3);
+                let b = new Bug(4, 2, 26, 9, true);
+                sim.startWave();
+                sim.bugs.push(b);
+                pass(sim, 40);
+                // The worm and the eight silverfish that came with it.
+                expect.that(sim.turnedBack).is(9);
+                expect.that(sim.drank).is(0);
             });
         });
 
@@ -127,6 +187,16 @@ export class SimTests extends Tests {
                 }
                 expect.that(chewed).is(true);
                 expect.that(weak.stage).lessThan(3);
+            });
+        });
+
+        group("the walk", () => {
+            test("is too short on bare paper and long enough round staggered beds", (expect) => {
+                let sim = new Sim();
+                expect.that(sim.shortWalk()).is(true);
+                for (let c = 0; c < COLS - 1; c++) grown(sim, Kind.shrub, c, 4, 2);
+                for (let c = 1; c < COLS; c++) grown(sim, Kind.shrub, c, 7, 2);
+                expect.that(sim.shortWalk()).is(false);
             });
         });
 
