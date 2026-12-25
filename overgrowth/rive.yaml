@@ -1,0 +1,16 @@
+name: overgrowth
+main: game
+scripting: wasm
+artboard:
+  width: 390
+  height: 844
+  background: "#F4EAD2"
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+realm:
+  title: Overgrowth
+  category: game
+  description: Grow a jungle, stop the bugs. Plant seeds on a paper page, water them with ink, and watch the beds close into a maze.
+  cover: art/cover.png
+  controls: [touch, keyboard]
